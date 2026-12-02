@@ -14,9 +14,9 @@ export class ErroNaoEncontrado extends Error {
 }
 
 export class ErroNaoAutenticado extends Error {
-  constructor(mensagem = 'Não autenticado.') {
+  constructor(mensagem = "Não autenticado.") {
     super(mensagem);
-    this.name = 'ErroNaoAutenticado';
+    this.name = "ErroNaoAutenticado";
     this.status = 401;
   }
 }

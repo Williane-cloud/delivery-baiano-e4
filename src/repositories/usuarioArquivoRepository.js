@@ -1,48 +1,40 @@
-const fs = require('fs');
-const path = require('path');
+import fs from "node:fs/promises";
+import path from "node:path";
 
-const caminhoArquivo = path.join(__dirname, '../../data/usuarios.json');
+const caminhoArquivo = path.resolve("data", "usuarios.json");
 
-function garantirArquivo() {
-  const pasta = path.dirname(caminhoArquivo);
-  if (!fs.existsSync(pasta)) {
-    fs.mkdirSync(pasta, { recursive: true });
+async function lerUsuarios() {
+  try {
+    const conteudo = await fs.readFile(caminhoArquivo, "utf-8");
+    return JSON.parse(conteudo);
+  } catch (erro) {
+    if (erro.code === "ENOENT") {
+      await fs.mkdir(path.dirname(caminhoArquivo), { recursive: true });
+      await fs.writeFile(caminhoArquivo, "[]", "utf-8");
+      return [];
+    }
+    throw erro;
   }
-  if (!fs.existsSync(caminhoArquivo)) {
-    fs.writeFileSync(caminhoArquivo, '[]', 'utf-8');
-  }
 }
 
-function lerTodos() {
-  garantirArquivo();
-  const conteudo = fs.readFileSync(caminhoArquivo, 'utf-8');
-  return JSON.parse(conteudo || '[]');
+async function salvarUsuarios(usuarios) {
+  await fs.mkdir(path.dirname(caminhoArquivo), { recursive: true });
+  await fs.writeFile(caminhoArquivo, JSON.stringify(usuarios, null, 2), "utf-8");
 }
 
-function salvarTodos(usuarios) {
-  garantirArquivo();
-  fs.writeFileSync(caminhoArquivo, JSON.stringify(usuarios, null, 2), 'utf-8');
-}
-
-function buscarPorEmail(email) {
-  const usuarios = lerTodos();
+export async function buscarPorEmail(email) {
+  const usuarios = await lerUsuarios();
   return usuarios.find((usuario) => usuario.email === email) || null;
 }
 
-function buscarPorId(id) {
-  const usuarios = lerTodos();
+export async function buscarPorId(id) {
+  const usuarios = await lerUsuarios();
   return usuarios.find((usuario) => usuario.id === id) || null;
 }
 
-function criar(novoUsuario) {
-  const usuarios = lerTodos();
+export async function criar(novoUsuario) {
+  const usuarios = await lerUsuarios();
   usuarios.push(novoUsuario);
-  salvarTodos(usuarios);
+  await salvarUsuarios(usuarios);
   return novoUsuario;
 }
-
-module.exports = {
-  buscarPorEmail,
-  buscarPorId,
-  criar,
-};
