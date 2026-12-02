@@ -52,3 +52,43 @@ curl -i -X PATCH localhost:3000/pedidos/1/status \
 curl -i -X PATCH localhost:3000/pedidos/1/status \
   -H "Content-Type: application/json" \
   -d '{"status": "voando"}'
+  ---
+
+## Autenticação e Login (Aula 24)
+
+## 1. Cadastrar usuário válido (201)
+curl -i -X POST localhost:3000/auth/cadastro \
+  -H "Content-Type: application/json" \
+  -d '{"nome": "Maria", "email": "maria@email.com", "senha": "123"}'
+
+## 2. Cadastrar usuário com e-mail já existente (400 ou 409)
+curl -i -X POST localhost:3000/auth/cadastro \
+  -H "Content-Type: application/json" \
+  -d '{"nome": "Maria", "email": "maria@email.com", "senha": "123"}'
+
+## 3. Cadastrar usuário sem dados obrigatórios (400)
+curl -i -X POST localhost:3000/auth/cadastro \
+  -H "Content-Type: application/json" \
+  -d '{"email": "maria@email.com"}'
+
+## 4. Fazer login com e-mail e senha corretos (200)
+curl -i -X POST localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "maria@email.com", "senha": "123"}'
+
+## 5. Fazer login com senha errada (401)
+curl -i -X POST localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "maria@email.com", "senha": "senhaerrada"}'
+
+## 6. Fazer login com e-mail que não existe (401)
+curl -i -X POST localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "naoexiste@email.com", "senha": "123"}'
+
+## 7. Acessar GET /auth/eu sem token (401)
+curl -i -X GET localhost:3000/auth/eu
+
+## 8. Acessar GET /auth/eu com token válido (200)
+curl -i -X GET localhost:3000/auth/eu \
+  -H "Authorization: Bearer SEU_TOKEN_AQUI"
