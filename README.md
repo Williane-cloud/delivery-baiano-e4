@@ -52,3 +52,10 @@ Pelo psql (SQL Shell, no Windows), as barras do caminho são `/`:
 \i 'D:/projetos/delivery-baiano-eN/db/seed.sql'
 
 A senha do postgres não vai no README nem em lugar nenhum do repositório.
+
+## Configuração (.env)
+O segredo que assina o token do login fica no `.env`, que não vai para o Git.
+Na primeira vez, em cada máquina, na pasta do repositório:
+cp .env.example .env
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+Cole o resultado no `JWT_SEGREDO` do `.env`. Sem o `.env`, o servidor não liga e avisa o que falta.

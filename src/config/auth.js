@@ -1,3 +1,13 @@
-export const jwtSecret = process.env.JWT_SECRET || "segredo-super-secreto-delivery";
-export const jwtExpiresIn = "1h";
-export const saltRounds = 10;
+// src/config/auth.js
+try {
+  process.loadEnvFile();
+} catch (erro) {
+  if (erro.code !== "ENOENT") throw erro;
+}
+
+export const SEGREDO_JWT = process.env.JWT_SEGREDO;
+export const VALIDADE_TOKEN = process.env.JWT_VALIDADE ?? "2h";
+
+if (!SEGREDO_JWT) {
+  throw new Error("falta o JWT_SEGREDO: copie o .env.example para .env e preencha");
+}
