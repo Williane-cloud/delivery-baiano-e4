@@ -1,16 +1,20 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const authConfig = require('../config/auth');
-const { ErroNaoAutenticado } = require('../erros');
+const { ErroNaoAutenticado, ErroValidacao } = require('../erros');
 const usuarioRepository = require('../repositories/usuarioArquivoRepository');
 
 const SALT_ROUNDS = authConfig.saltRounds || 10;
 
-async function cadastrar({ nome, email, senha }) {
+const PERFIS = ["cliente", "cozinha", "admin"];
+
+async function cadastrar({ nome, email, telefone, senha }, perfil = "cliente") {
+  if (!PERFIS.includes(perfil)) {
+    throw new ErroValidacao("perfil inválido");
+  }
+
   if (!nome || !email || !senha) {
-    const err = new Error('Nome, e-mail e senha são obrigatórios.');
-    err.statusCode = 400;
-    throw err;
+    throw new ErroValidacao('Nome, e-mail e senha são obrigatórios.');
   }
 
   const emailNormalizado = email.trim().toLowerCase();
@@ -27,7 +31,9 @@ async function cadastrar({ nome, email, senha }) {
   const novoUsuario = await usuarioRepository.criar({
     nome: nome.trim(),
     email: emailNormalizado,
+    telefone,
     senhaHash,
+    perfil,
   });
 
   const { senhaHash: _, ...usuarioSeguro } = novoUsuario;
@@ -53,7 +59,7 @@ async function entrar({ email, senha }) {
   }
 
   const token = jwt.sign(
-    { sub: usuario.id, email: usuario.email },
+    { sub: usuario.id, email: usuario.email, perfil: usuario.perfil },
     authConfig.jwtSecret,
     { expiresIn: authConfig.jwtExpiresIn || '1h' }
   );
