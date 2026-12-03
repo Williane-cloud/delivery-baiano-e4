@@ -3,6 +3,7 @@ import path from "node:path";
 import rotasProdutos from "./rotas/produtos.js";
 import rotasPedidos from "./rotas/pedidos.js";
 import rotasAuth from "./rotas/auth.js"; // <-- 1. Importado com import
+import rotasRelatorios from "./rotas/relatorios.js";
 import { ErroValidacao, ErroNaoEncontrado } from "./erros.js";
 // Se houver um ErroNaoAutenticado no arquivo de erros, importe-o aqui também:
 // import { ErroValidacao, ErroNaoEncontrado, ErroNaoAutenticado } from "./erros.js";
@@ -20,6 +21,7 @@ app.use(express.static(path.join(import.meta.dirname, "..", "public")));
 app.use(rotasProdutos);
 app.use(rotasPedidos);
 app.use(rotasAuth); // <-- 2. Rota de autenticação registrada aqui!
+app.use(rotasRelatorios); // <-- 3. Rota de relatórios registrada aqui!
 
 app.use((req, res) => {
   res.status(404).json({ erro: `rota não encontrada: ${req.method}${req.url}` });

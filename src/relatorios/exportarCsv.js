@@ -1,33 +1,13 @@
-import fs from "node:fs";
+
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { listar } from "../repositories/pedidoArquivoRepository.js";
+import { gerarCsv } from "../services/relatorioService.js";
 
-const caminhoPedidos = path.resolve("data", "pedidos.json");
-const caminhoSaida = path.resolve("data", "relatorio-pedidos.csv");
+const PASTA = path.join(import.meta.dirname, "..", "..", "data");
+const ARQUIVO = path.join(PASTA, "relatorio-pedidos.csv");
 
-const pedidos = fs.existsSync(caminhoPedidos)
-  ? JSON.parse(fs.readFileSync(caminhoPedidos, "utf-8"))
-  : [
-      { id: 1, data: "2026-11-23", cliente: "Ana Silva", bairro: "Pituba", total: 46.0, status: "Entregue" },
-      { id: 2, data: "2026-11-23", cliente: "Carlos Souza", bairro: "Barra", total: 32.5, status: "Em preparo" }
-    ];
-
-const cabecalho = "id;data;cliente;bairro;total;status";
-
-const linhas = pedidos.map((p) => {
-  const totalFormatado = Number(p.total || 0).toFixed(2).replace(".", ",");
-  return [
-    p.id,
-    p.data || "",
-    p.cliente || "",
-    p.bairro || "",
-    totalFormatado,
-    p.status || ""
-  ].join(";");
-});
-
-const conteudoCsv = "\uFEFF" + [cabecalho, ...linhas].join("\n");
-
-fs.mkdirSync(path.dirname(caminhoSaida), { recursive: true });
-fs.writeFileSync(caminhoSaida, conteudoCsv, "utf-8");
-
-console.log("Arquivo gerado com sucesso em:", caminhoSaida);
+const pedidos = await listar();
+await mkdir(PASTA, { recursive: true });
+await writeFile(ARQUIVO, gerarCsv(pedidos), "utf-8");
+console.log(`${pedidos.length} pedido(s) em ${ARQUIVO}`);
