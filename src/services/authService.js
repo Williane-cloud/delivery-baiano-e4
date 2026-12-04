@@ -1,6 +1,7 @@
-import bcrypt from "bcryptjs";
+﻿import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import * as repositorio from "../repositories/usuarioArquivoRepository.js";
+import * as pedidoRepositorio from "../repositories/pedidoArquivoRepository.js";
 import { ErroValidacao, ErroNaoAutenticado } from "../erros.js";
 
 const CUSTO = 10;
@@ -13,14 +14,17 @@ function semSenha({ senhaHash, ...usuario }) {
   return usuario;
 }
 
-export async function cadastrar({ nome, email, telefone, senha, aceitouPrivacidade }) {
+export async function cadastrar({ nome, email, telefone, senha, aceitouPrivacidade }, perfil = "cliente") {
+  if (!PERFIS.includes(perfil)) {
+    throw new ErroValidacao("perfil inválido");
+  }
   if (!nome || !email) {
     throw new ErroValidacao("informe nome e e-mail");
   }
   if (typeof senha !== "string" || senha.length < 8) {
     throw new ErroValidacao("a senha precisa de pelo menos 8 caracteres");
   }
-  if (aceitouPrivacidade !== true) {
+  if (perfil === "cliente" && aceitouPrivacidade !== true) {
     throw new ErroValidacao("para criar a conta, aceite o aviso de privacidade");
   }
   if (await repositorio.buscarPorEmail(email)) {
@@ -28,17 +32,16 @@ export async function cadastrar({ nome, email, telefone, senha, aceitouPrivacida
   }
 
   const senhaHash = await bcrypt.hash(senha, CUSTO);
-  const consentimento = {
-    versao: VERSAO_AVISO,
-    em: new Date().toISOString(),
-  };
+  const consentimento = aceitouPrivacidade
+    ? { versao: VERSAO_AVISO, em: new Date().toISOString() }
+    : null;
 
   const usuario = await repositorio.salvar({
     nome,
     email,
     telefone,
     senhaHash,
-    perfil: "cliente",
+    perfil,
     consentimento,
   });
 
@@ -47,7 +50,7 @@ export async function cadastrar({ nome, email, telefone, senha, aceitouPrivacida
 
 export async function entrar({ email, senha }) {
   const usuario = await repositorio.buscarPorEmail(email);
-  const confere = usuario && (await bcrypt.compare(String(senha), usuario.senhaHash));
+  const confere = usuario && !usuario.removidoEm && (await bcrypt.compare(String(senha), usuario.senhaHash));
 
   if (!confere) {
     throw new ErroNaoAutenticado("e-mail ou senha inválidos");
@@ -62,8 +65,20 @@ export async function entrar({ email, senha }) {
 
 export async function buscarUsuario(id) {
   const usuario = await repositorio.buscarPorId(id);
-  if (!usuario) {
+  if (!usuario || usuario.removidoEm) {
     throw new ErroNaoAutenticado("usuário não existe mais");
   }
   return semSenha(usuario);
+}
+
+// LGPD: o cliente exclui a própria conta. Os dados pessoais somem;
+// os pedidos ficam, sem o nome, para as contas do mês
+export async function excluirConta(id) {
+  await buscarUsuario(id);
+  await repositorio.anonimizar(id);
+  const pedidosAnonimizados = await pedidoRepositorio.anonimizarCliente(id);
+  return {
+    mensagem: "conta excluída: seus dados pessoais foram apagados",
+    pedidosAnonimizados,
+  };
 }
