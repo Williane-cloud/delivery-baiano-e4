@@ -1,19 +1,16 @@
-const authService = require('../services/authService');
+﻿import * as servico from "../services/authService.js";
 
-module.exports = {
-  async cadastrar(req, res) {
-    const novoUsuario = await authService.cadastrar(req.body);
-    return res.status(201).json(novoUsuario);
-  },
+export async function cadastrar(req, res) {
+  const usuario = await servico.cadastrar(req.body ?? {});
+  res.status(201).json(usuario);
+}
 
-  async entrar(req, res) {
-    const { email, senha } = req.body;
-    const resultado = await authService.entrar(email, senha);
-    return res.json(resultado);
-  },
+export async function entrar(req, res) {
+  const resposta = await servico.entrar(req.body ?? {});
+  res.json(resposta);
+}
 
-  async eu(req, res) {
-    const usuario = await authService.buscarUsuario(req.usuarioId);
-    return res.json(usuario);
-  }
-};
+export async function eu(req, res) {
+  const usuario = await servico.buscarUsuario(req.usuario.id);
+  res.json(usuario);
+}
