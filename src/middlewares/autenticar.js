@@ -1,21 +1,23 @@
-const jwt = require('jsonwebtoken');
-const ErroNaoAutenticado = require('../erros/ErroNaoAutenticado');
+import jwt from "jsonwebtoken";
+import { ErroNaoAutenticado } from "../erros.js";
 
-module.exports = (req, res, next) => {
-  const authHeader = req.headers.authorization;
+export function autenticar(req, res, next) {
+  const cabecalho = req.headers.authorization;
 
-  if (!authHeader) {
-    throw new ErroNaoAutenticado('Token não fornecido.');
+  if (!cabecalho || !cabecalho.startsWith("Bearer ")) {
+    throw new ErroNaoAutenticado("token não fornecido");
   }
 
-  const [, token] = authHeader.split(' ');
+  const token = cabecalho.split(" ")[1];
 
   try {
-    const decodificado = jwt.verify(token, process.env.JWT_SECRET || 'segredo_padrao');
-    req.usuarioId = decodificado.id;
-    req.usuarioPerfil = decodificado.perfil;
+    const decodificado = jwt.verify(token, process.env.JWT_SECRET || "segredo_padrao");
+    req.usuario = {
+      id: decodificado.id,
+      perfil: decodificado.perfil,
+    };
     return next();
-  } catch (erro) {
-    throw new ErroNaoAutenticado('Token inválido ou expirado.');
+  } catch {
+    throw new ErroNaoAutenticado("token inválido ou expirado");
   }
-};
+}

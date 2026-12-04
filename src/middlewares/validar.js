@@ -1,21 +1,18 @@
+﻿import { ErroValidacao, ErroNaoAutenticado } from "../erros.js";
 
-import { ErroValidacao, ErroNaoAutenticado } from "../erros.js";
-
-const NOME = /^[\p{L} '.-]{2,80}$/u; // letras (com acento), espaço, apóstrofo, ponto e hífen
+const NOME = /^[\p{L} '.-]{2,80}$/u;
 const EMAIL = /^[\w.+-]{1,64}@[\w-]+(\.[\w-]+)+$/;
-const TELEFONE = /^\d{10,11}$/; // DDD e número, só dígitos
+const TELEFONE = /^\d{10,11}$/;
 
-// Texto sem espaço nas pontas; o que não é texto vira ""
 function texto(valor) {
   return typeof valor === "string" ? valor.trim() : "";
 }
 
-// POST /auth/cadastro
 export function validarCadastro(req, res, next) {
   const corpo = req.body ?? {};
   const nome = texto(corpo.nome);
   const email = texto(corpo.email).toLowerCase();
-  const telefone = texto(corpo.telefone).replace(/[\s().-]/g, ""); // (71) 99999-0000 vira 71999990000
+  const telefone = texto(corpo.telefone).replace(/[\s().-]/g, "");
 
   if (!NOME.test(nome)) {
     throw new ErroValidacao("nome inválido: só letras, de 2 a 80");
@@ -26,15 +23,23 @@ export function validarCadastro(req, res, next) {
   if (telefone && !TELEFONE.test(telefone)) {
     throw new ErroValidacao("telefone inválido: DDD e número, só dígitos");
   }
-  if (typeof corpo.senha !== "string" || corpo.senha.length > 72) {
-    throw new ErroValidacao("a senha precisa ser um texto de até 72 caracteres");
+  if (typeof corpo.senha !== "string" || corpo.senha.length < 8 || corpo.senha.length > 72) {
+    throw new ErroValidacao("a senha precisa ter entre 8 e 72 caracteres");
+  }
+  if (corpo.aceitouPrivacidade !== true) {
+    throw new ErroValidacao("para criar a conta, aceite o aviso de privacidade");
   }
 
-  req.body = { nome, email, telefone: telefone || undefined, senha: corpo.senha };
+  req.body = {
+    nome,
+    email,
+    telefone: telefone || undefined,
+    senha: corpo.senha,
+    aceitouPrivacidade: true,
+  };
   next();
 }
 
-// POST /auth/login: qualquer problema dá a mesma resposta do login errado
 export function validarLogin(req, res, next) {
   const corpo = req.body ?? {};
   const email = texto(corpo.email).toLowerCase();
@@ -48,7 +53,6 @@ export function validarLogin(req, res, next) {
   next();
 }
 
-// POST /pedidos
 export function validarPedido(req, res, next) {
   const corpo = req.body ?? {};
   const cliente = texto(corpo.cliente);
@@ -67,7 +71,6 @@ export function validarPedido(req, res, next) {
   if (!Array.isArray(itens) || itens.length < 1 || itens.length > 20) {
     throw new ErroValidacao("o pedido precisa de 1 a 20 itens");
   }
-
   for (const item of itens) {
     if (!Number.isInteger(item?.id) || !Number.isInteger(item?.qtd) || item.qtd < 1 || item.qtd > 50) {
       throw new ErroValidacao("cada item precisa de id e qtd inteiros, qtd de 1 a 50");

@@ -1,90 +1,69 @@
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const authConfig = require('../config/auth');
-const { ErroNaoAutenticado, ErroValidacao } = require('../erros');
-const usuarioRepository = require('../repositories/usuarioArquivoRepository');
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import * as repositorio from "../repositories/usuarioArquivoRepository.js";
+import { ErroValidacao, ErroNaoAutenticado } from "../erros.js";
 
-const SALT_ROUNDS = authConfig.saltRounds || 10;
-
+const CUSTO = 10;
 const PERFIS = ["cliente", "cozinha", "admin"];
+const VERSAO_AVISO = "2026-12-04";
+const SEGREDO = process.env.JWT_SECRET || "segredo_padrao";
+const VALIDADE = process.env.JWT_EXPIRES_IN || "2h";
 
-async function cadastrar({ nome, email, telefone, senha }, perfil = "cliente") {
-  if (!PERFIS.includes(perfil)) {
-    throw new ErroValidacao("perfil inválido");
+function semSenha({ senhaHash, ...usuario }) {
+  return usuario;
+}
+
+export async function cadastrar({ nome, email, telefone, senha, aceitouPrivacidade }) {
+  if (!nome || !email) {
+    throw new ErroValidacao("informe nome e e-mail");
+  }
+  if (typeof senha !== "string" || senha.length < 8) {
+    throw new ErroValidacao("a senha precisa de pelo menos 8 caracteres");
+  }
+  if (aceitouPrivacidade !== true) {
+    throw new ErroValidacao("para criar a conta, aceite o aviso de privacidade");
+  }
+  if (await repositorio.buscarPorEmail(email)) {
+    throw new ErroValidacao("e-mail já cadastrado");
   }
 
-  if (!nome || !email || !senha) {
-    throw new ErroValidacao('Nome, e-mail e senha são obrigatórios.');
-  }
+  const senhaHash = await bcrypt.hash(senha, CUSTO);
+  const consentimento = {
+    versao: VERSAO_AVISO,
+    em: new Date().toISOString(),
+  };
 
-  const emailNormalizado = email.trim().toLowerCase();
-  const existente = await usuarioRepository.buscarPorEmail(emailNormalizado);
-
-  if (existente) {
-    const err = new Error('E-mail já cadastrado.');
-    err.statusCode = 409;
-    throw err;
-  }
-
-  const senhaHash = await bcrypt.hash(senha, SALT_ROUNDS);
-
-  const novoUsuario = await usuarioRepository.criar({
-    nome: nome.trim(),
-    email: emailNormalizado,
+  const usuario = await repositorio.salvar({
+    nome,
+    email,
     telefone,
     senhaHash,
-    perfil,
+    perfil: "cliente",
+    consentimento,
   });
 
-  const { senhaHash: _, ...usuarioSeguro } = novoUsuario;
-  return usuarioSeguro;
+  return semSenha(usuario);
 }
 
-async function entrar({ email, senha }) {
-  if (!email || !senha) {
-    throw new ErroNaoAutenticado('Credenciais inválidas.');
+export async function entrar({ email, senha }) {
+  const usuario = await repositorio.buscarPorEmail(email);
+  const confere = usuario && (await bcrypt.compare(String(senha), usuario.senhaHash));
+
+  if (!confere) {
+    throw new ErroNaoAutenticado("e-mail ou senha inválidos");
   }
 
-  const emailNormalizado = email.trim().toLowerCase();
-  const usuario = await usuarioRepository.buscarPorEmail(emailNormalizado);
+  const token = jwt.sign({ id: usuario.id, perfil: usuario.perfil }, SEGREDO, {
+    expiresIn: VALIDADE,
+  });
 
+  return { token };
+}
+
+export async function buscarUsuario(id) {
+  const usuario = await repositorio.buscarPorId(id);
   if (!usuario) {
-    throw new ErroNaoAutenticado('Credenciais inválidas.');
+    throw new ErroNaoAutenticado("usuário não existe mais");
   }
-
-  const senhaValida = await bcrypt.compare(senha, usuario.senhaHash);
-
-  if (!senhaValida) {
-    throw new ErroNaoAutenticado('Credenciais inválidas.');
-  }
-
-  const token = jwt.sign(
-    { sub: usuario.id, email: usuario.email, perfil: usuario.perfil },
-    authConfig.jwtSecret,
-    { expiresIn: authConfig.jwtExpiresIn || '1h' }
-  );
-
-  const { senhaHash: _, ...usuarioSeguro } = usuario;
-
-  return {
-    token,
-    usuario: usuarioSeguro,
-  };
+  return semSenha(usuario);
 }
-
-async function buscarUsuario(id) {
-  const usuario = await usuarioRepository.buscarPorId(id);
-
-  if (!usuario) {
-    throw new ErroNaoAutenticado('Usuário não encontrado.');
-  }
-
-  const { senhaHash: _, ...usuarioSeguro } = usuario;
-  return usuarioSeguro;
-}
-
-module.exports = {
-  cadastrar,
-  entrar,
-  buscarUsuario,
-};

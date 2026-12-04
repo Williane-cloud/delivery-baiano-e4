@@ -1,40 +1,42 @@
-import fs from "node:fs/promises";
+﻿import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const caminhoArquivo = path.resolve("data", "usuarios.json");
+const PASTA = path.join(import.meta.dirname, "..", "..", "data");
+const ARQUIVO = path.join(PASTA, "usuarios.json");
 
-async function lerUsuarios() {
+export async function listar() {
   try {
-    const conteudo = await fs.readFile(caminhoArquivo, "utf-8");
-    return JSON.parse(conteudo);
+    const conteudo = await readFile(ARQUIVO, "utf-8");
+    const dados = JSON.parse(conteudo);
+    return Array.isArray(dados) ? dados : [];
   } catch (erro) {
     if (erro.code === "ENOENT") {
-      await fs.mkdir(path.dirname(caminhoArquivo), { recursive: true });
-      await fs.writeFile(caminhoArquivo, "[]", "utf-8");
       return [];
     }
     throw erro;
   }
 }
 
-async function salvarUsuarios(usuarios) {
-  await fs.mkdir(path.dirname(caminhoArquivo), { recursive: true });
-  await fs.writeFile(caminhoArquivo, JSON.stringify(usuarios, null, 2), "utf-8");
-}
-
 export async function buscarPorEmail(email) {
-  const usuarios = await lerUsuarios();
-  return usuarios.find((usuario) => usuario.email === email) || null;
+  const usuarios = await listar();
+  return usuarios.find((usuario) => usuario.email === email);
 }
 
 export async function buscarPorId(id) {
-  const usuarios = await lerUsuarios();
-  return usuarios.find((usuario) => usuario.id === id) || null;
+  const usuarios = await listar();
+  return usuarios.find((usuario) => usuario.id === id);
 }
 
-export async function criar(novoUsuario) {
-  const usuarios = await lerUsuarios();
-  usuarios.push(novoUsuario);
-  await salvarUsuarios(usuarios);
-  return novoUsuario;
+export async function salvar(dados) {
+  const usuarios = await listar();
+  const maiorId = usuarios.reduce((max, u) => (u.id > max ? u.id : max), 0);
+  const novo = {
+    id: maiorId + 1,
+    ...dados,
+    criadoEm: new Date().toISOString(),
+  };
+  usuarios.push(novo);
+  await mkdir(PASTA, { recursive: true });
+  await writeFile(ARQUIVO, JSON.stringify(usuarios, null, 2), "utf-8");
+  return novo;
 }

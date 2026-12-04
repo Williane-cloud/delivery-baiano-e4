@@ -1,12 +1,12 @@
-const { Router } = require('express');
-const authController = require('../controllers/authController');
-const autenticar = require('../middlewares/autenticar');
-const { validarCadastro, validarLogin } = require('../middlewares/validar');
+﻿import { Router } from "express";
+import * as authController from "../controllers/authController.js";
+import { autenticar } from "../middlewares/autenticar.js";
+import { validarCadastro, validarLogin } from "../middlewares/validar.js";
 
-const router = Router();
+const rotas = Router();
 
-router.post('/auth/cadastro', validarCadastro, authController.cadastrar);
-router.post('/auth/login', validarLogin, authController.entrar);
-router.get('/auth/eu', autenticar, authController.eu);
+rotas.post("/auth/cadastro", validarCadastro, authController.cadastrar);
+rotas.post("/auth/login", validarLogin, authController.entrar);
+rotas.get("/auth/eu", autenticar, authController.eu);
 
-module.exports = router;
+export default rotas;
