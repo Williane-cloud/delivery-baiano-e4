@@ -1,8 +1,8 @@
 ﻿import Produto from "../models/Produto.js";
 import Pedido from "../models/Pedido.js";
 import { buscarProduto } from "../dados/cardapio.js";
-import * as repositorio from "../repositories/pedidoArquivoRepository.js";
 import { ErroValidacao, ErroNaoEncontrado, ErroSemPermissao } from "../erros.js";
+import * as repositorio from "../repositories/pedidoPgRepository.js";
 
 const STATUS = ["recebido", "em preparo", "saiu para entrega", "entregue", "cancelado"];
 
