@@ -3,6 +3,8 @@ import jwt from "jsonwebtoken";
 import * as repositorio from "../repositories/usuarioArquivoRepository.js";
 import * as pedidoRepositorio from "../repositories/pedidoArquivoRepository.js";
 import { ErroValidacao, ErroNaoAutenticado } from "../erros.js";
+import * as repositorio from "../repositories/usuarioPgRepository.js";
+import * as pedidoRepositorio from "../repositories/pedidoPgRepository.js";
 
 const CUSTO = 10;
 const PERFIS = ["cliente", "cozinha", "admin"];
