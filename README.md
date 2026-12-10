@@ -59,3 +59,18 @@ Na primeira vez, em cada máquina, na pasta do repositório:
 cp .env.example .env
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 Cole o resultado no `JWT_SEGREDO` do `.env`. Sem o `.env`, o servidor não liga e avisa o que falta.
+
+## Publicação com Docker
+
+O Delivery Baiano roda em containers com **Nginx** como proxy reverso na frente (atendendo via HTTPS na porta `8443` e redirecionando HTTP da porta `8080` para HTTPS), enquanto a API Node/Express roda isolada e conecta ao banco no **Supabase**[cite: 1, 4, 5].
+
+### Pré-requisitos
+- **Docker Desktop** instalado e aberto (com o ícone da baleia estável)[cite: 2, 8].
+- **Git Bash** (no Windows) e acesso ao repositório do projeto[cite: 2, 8].
+- Arquivo `.env` criado na raiz do projeto com as variáveis necessárias da aplicação (como `DATABASE_URL` do Supabase e `JWT_SEGREDO`), **sem** colocar senhas ou segredos dentro do `README.md`[cite: 1, 3, 8].
+
+### 1. Gerar o certificado autoassinado (HTTPS local)
+No **Git Bash**, na raiz do repositório, execute em uma única linha[cite: 3]:
+
+```bash
+mkdir -p nginx/certs && MSYS_NO_PATHCONV=1 openssl req -x509 -nodes -newkey rsa:2048 -days 30 -keyout nginx/certs/chave.pem -out nginx/certs/certificado.pem -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
